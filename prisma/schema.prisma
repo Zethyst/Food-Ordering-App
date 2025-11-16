@@ -1,0 +1,103 @@
+// This is your Prisma schema file
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mongodb"
+  url      = env("DATABASE_URL")
+}
+
+// User model for tracking logins
+model User {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  email     String   @unique
+  name      String
+  role      String   // admin, manager, member
+  region    String   // India, America, Global
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  orders    Order[]
+
+  @@map("users")
+}
+
+// Restaurant model
+model Restaurant {
+  id           String     @id @default(auto()) @map("_id") @db.ObjectId
+  name         String
+  description  String?
+  cuisine      String
+  rating       Float
+  reviews      Int?
+  deliveryTime String
+  deliveryFee  Float
+  minOrder     Float
+  address      String
+  phone        String
+  region       String     // India, America
+  image        String?
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+  menuItems    MenuItem[]
+  orders       Order[]
+
+  @@map("restaurants")
+}
+
+// Menu Item model
+model MenuItem {
+  id           String     @id @default(auto()) @map("_id") @db.ObjectId
+  name         String
+  description  String
+  price        Float
+  category     String
+  isPopular    Boolean    @default(false)
+  image        String?
+  restaurantId String     @db.ObjectId
+  restaurant   Restaurant @relation(fields: [restaurantId], references: [id], onDelete: Cascade)
+  orderItems   OrderItem[]
+  createdAt    DateTime   @default(now())
+  updatedAt    DateTime   @updatedAt
+
+  @@map("menu_items")
+}
+
+// Order model
+model Order {
+  id           String      @id @default(auto()) @map("_id") @db.ObjectId
+  orderNumber  String      @unique
+  userId       String      @db.ObjectId
+  user         User        @relation(fields: [userId], references: [id])
+  restaurantId String      @db.ObjectId
+  restaurant   Restaurant  @relation(fields: [restaurantId], references: [id])
+  items        OrderItem[]
+  subtotal     Float
+  deliveryFee  Float
+  tax          Float
+  total        Float
+  status       String      @default("pending") // pending, confirmed, preparing, delivered, cancelled
+  paymentMethod String     // credit_card, debit_card, paypal, cash
+  deliveryTime String
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+
+  @@map("orders")
+}
+
+// Order Item model (junction table)
+model OrderItem {
+  id         String   @id @default(auto()) @map("_id") @db.ObjectId
+  orderId    String   @db.ObjectId
+  order      Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  menuItemId String   @db.ObjectId
+  menuItem   MenuItem @relation(fields: [menuItemId], references: [id])
+  quantity   Int
+  price      Float
+  createdAt  DateTime @default(now())
+
+  @@map("order_items")
+}
+

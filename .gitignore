@@ -13,6 +13,9 @@
 # testing
 /coverage
 
+RBAC_IMPLEMENTATION.md
+SETUP_INSTRUCTIONS.md
+
 # next.js
 /.next/
 /out/
